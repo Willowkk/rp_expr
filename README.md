@@ -1,0 +1,68 @@
+# rp_expr
+
+Repeat-pattern expression（重复模式表达式）的独立提取版，代码来自 [PaddlePaddle/GraphNet](https://github.com/PaddlePaddle/GraphNet) 仓库 `graph_net/torch/rp_expr`，固定来源 commit：`1dcbd6690d80e6343bbd9fd3ea01aed97f5ca616`。仅调整了包内导入路径，不依赖 GraphNet 的其他模块。原代码遵循 MIT License，见 `LICENSE`。
+
+## 功能
+
+输入是多段 `PrimitiveId` 序列 `list[list[TokenId]]`。模块先对所有序列共享同一套词表，再用分隔符拼接成一条序列并递归折叠重复 pattern：
+
+- `Tokenize`：为所有序列统一分配 primitive token id，相同 primitive 在不同序列中复用同一个 id。
+- `FlattenTokenListPass`：为每段序列插入只出现一次的 separators，并把内容 token 整体偏移，使重复 pattern 不会跨越序列边界。
+- `FoldTokensPass`：在 `window_size` 范围内找出出现次数最多的重复连续 pattern，按长度和频次评分，自适应缩短到至少存在两个不相交匹配后，为新 pattern 分配一个 symbol token id 并替换所有匹配位置。symbol 绑定的是一个**有序**的 child token tuple。
+- `RecursiveFoldTokensPass`：重复执行折叠，直到没有可折叠的重复 pattern，或在 `fold_times` 次后停止。
+- `UnflattenAndSubThresholdPass`：按 separator 把序列拆回多段，并把每段剩余的连续内容折成一个 root token。最终 `LetsListTokenRpExpr.body_rp_expr` 中每段序列对应一个 root，所有 symbol 通过 `symbol_token_ids` 与 `symbol_token_tensors` 构成有序 DAG。
+- `LongestRpExprParser`：在外层按递减窗口多次调用 `RpExprParser`，支持比默认窗口更长的 pattern。
+
+同一有序 pattern 在两段序列里会得到同一个 symbol token id；不同顺序的 pattern 得到不同 id。联合输入两段序列后，可以从各自的 root 沿 `symbol_token_tensors` 取出可达 token 集合，再把两个集合的对称差作为序列之间的粗粒度差异指标。
+
+## 依赖
+
+- Python >= 3.9
+- `numpy`
+- `torch`
+
+## 用法
+
+```python
+from rp_expr import RpExprParser
+
+parser = RpExprParser(window_size=8, fold_policy="default")
+expr, token_id2primitive_id = parser([
+    [0, 1] * 5,
+    [0, 1] * 4,
+])
+
+print(expr.symbol_token_ids)
+print([t.tolist() for t in expr.symbol_token_tensors])
+print([t.tolist() for t in expr.body_rp_expr])
+```
+
+取每段序列 root 可达 token 集合：
+
+```python
+def reachable_symbols(expr, root):
+    symbol = dict(zip(expr.symbol_token_ids, expr.symbol_token_tensors))
+    pending = [root]
+    seen = set()
+    while pending:
+        token = pending.pop()
+        if token in seen:
+            continue
+        seen.add(token)
+        if token in symbol:
+            pending.extend(symbol[token].tolist())
+    return seen
+
+roots = [int(body[0]) for body in expr.body_rp_expr]
+root_set = set(roots)
+sets = [reachable_symbols(expr, root) - root_set for root in roots]
+diff = sets[0] ^ sets[1]
+```
+
+## 测试
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+现有测试覆盖 tokenize、flatten、单次 fold、递归 fold、threshold fold 以及联合去重的符号集合差异。
