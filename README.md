@@ -15,6 +15,12 @@ Repeat-pattern expression（重复模式表达式）解析与联合去重库，�
 
 同一有序 pattern 在两段序列里会得到同一个 symbol token id；不同顺序的 pattern 得到不同 id。联合输入两段序列后，可以从各自的 root 沿 `symbol_token_tensors` 取出可达 token 集合，再把两个集合的对称差作为序列之间的粗粒度差异指标。
 
+## 结构性差异分
+
+`get_deduped_diff(a, b)` 对两段 PrimitiveId 序列做联合去重，把两段序列各自折叠成有序 motif token 集合，返回两个集合的对称差占并集的比例 `|A Δ B| / |A ∪ B|`。相同有序 motif 共享 token，重复次数差异被折叠分桶吸收，结果位于 `[0, 1]`；两段序列均为空时返回 `None`。
+
+完整说明、示例分数和关联测试见 [`get_deduped_diff.md`](get_deduped_diff.md)。
+
 ## 依赖
 
 - Python >= 3.9
@@ -74,4 +80,4 @@ diff
 python -m unittest discover -s tests -v
 ```
 
-现有测试覆盖 tokenize、flatten、单次 fold、递归 fold、threshold fold、reachable_symbols、get_unique_symbols_in_lets 以及联合去重的符号集合差异。
+现有测试覆盖 tokenize、flatten、单次 fold、递归 fold、threshold fold、reachable_symbols、get_unique_symbols_in_lets、get_deduped_diff 以及联合去重的符号集合差异。
