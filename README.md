@@ -1,6 +1,6 @@
 # rp_expr
 
-Repeat-pattern expression（重复模式表达式）解析与联合去重库，提供序列 token 化、重复 pattern 折叠与 symbol DAG 构建。代码来自 [PaddlePaddle/GraphNet](https://github.com/PaddlePaddle/GraphNet) 仓库 `graph_net/torch/rp_expr`（commit `1dcbd6690d80e6343bbd9fd3ea01aed97f5ca616`）。遵循 MIT License，见 `LICENSE`。
+Repeat-pattern expression（重复模式表达式）解析与联合去重库，提供序列 token 化、重复 pattern 折叠与 symbol DAG 构建。遵循 MIT License，见 `LICENSE`。
 
 ## 功能
 
