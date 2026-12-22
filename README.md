@@ -24,7 +24,7 @@ Repeat-pattern expression（重复模式表达式）解析与联合去重库，�
 ## 用法
 
 ```python
-from rp_expr import RpExprParser
+from rp_expr import RpExprParser, get_unique_symbols_in_lets
 
 parser = RpExprParser(window_size=8, fold_policy="default")
 # expr: LetsListTokenRpExpr
@@ -45,26 +45,12 @@ print([t.tolist() for t in expr.body_rp_expr])
 取每段序列 root 可达 token 集合：
 
 ```python
-def reachable_symbols(expr, root):
-    # expr: LetsListTokenRpExpr；root: int（root TokenId）
-    # 返回 set[int]，包含 root 及沿 symbol_token_tensors 可达的全部 TokenId
-    symbol = dict(zip(expr.symbol_token_ids, expr.symbol_token_tensors))
-    pending = [root]
-    seen = set()
-    while pending:
-        token = pending.pop()
-        if token in seen:
-            continue
-        seen.add(token)
-        if token in symbol:
-            pending.extend(symbol[token].tolist())
-    return seen
+# get_unique_symbols_in_lets(expr) 返回 list[set[int]]，
+# 每段序列对应一个集合，包含该序列 root 可达的 TokenId 并去掉 root 自身
+# expr: LetsListTokenRpExpr；返回值长度等于 len(expr.body_rp_expr)
 
-# list[int]
-roots = [int(body[0]) for body in expr.body_rp_expr]
-root_set = set(roots)
-# list[set[int]]，每段序列去掉 root 后的可达 token 集合
-sets = [reachable_symbols(expr, root) - root_set for root in roots]
+# list[set[int]]
+sets = get_unique_symbols_in_lets(expr)
 # set[int]，两段序列的对称差
 diff = sets[0] ^ sets[1]
 ```
@@ -75,4 +61,4 @@ diff = sets[0] ^ sets[1]
 python -m unittest discover -s tests -v
 ```
 
-现有测试覆盖 tokenize、flatten、单次 fold、递归 fold、threshold fold 以及联合去重的符号集合差异。
+现有测试覆盖 tokenize、flatten、单次 fold、递归 fold、threshold fold、reachable_symbols、get_unique_symbols_in_lets 以及联合去重的符号集合差异。
