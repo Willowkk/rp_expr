@@ -1,0 +1,12 @@
+extract_python_main_timeline =
+     list[str]
+  <- $report str
+  <- $python_pid (int | nil)
+  <- $window_ns ((int, int) | nil)
+  <- {
+       Read a Linux Nsight Systems report or its SQLite export.
+       Select the Python process leader. Require a PID for ambiguous or unnamed processes.
+       Keep NVTX marks and range starts in the half-open nanosecond window or the full trace.
+       Order by start, descending end, then rowid. Preserve names and repetitions.
+       Report an error for missing names or an empty selection.
+     }

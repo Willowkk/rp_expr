@@ -74,6 +74,14 @@ diff
 # Out: set()
 ```
 
+## Nsight Systems
+
+Run `python -m examples.nsys.compare left.nsys-rep right.sqlite` from the repository root.
+The [extractor](examples/nsys/timeline.py) reads Linux Python main-thread NVTX names, including repeats.
+Raw reports require the `nsys` CLI. SQLite exports need only the Python standard library for extraction.
+The [example](examples/nsys/compare.py) shares a vocabulary across both traces before scoring.
+Work on separate worker threads is outside this comparison.
+
 ## 测试
 
 ```bash
