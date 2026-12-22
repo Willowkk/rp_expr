@@ -27,13 +27,18 @@ Repeat-pattern expression（重复模式表达式）解析与联合去重库，�
 from rp_expr import RpExprParser
 
 parser = RpExprParser(window_size=8, fold_policy="default")
+# expr: LetsListTokenRpExpr
+# token_id2primitive_id: list[int]，下标是 TokenId，值是对应的 PrimitiveId
 expr, token_id2primitive_id = parser([
     [0, 1] * 5,
     [0, 1] * 4,
 ])
 
+# list[int]，每个元素是一个 symbol token id
 print(expr.symbol_token_ids)
+# list[numpy.ndarray]，每个数组是一维 int64 的有序 child TokenId 序列
 print([t.tolist() for t in expr.symbol_token_tensors])
+# list[numpy.ndarray]，每段输入序列对应一个 shape 为 (1,) 的 root TokenId 数组
 print([t.tolist() for t in expr.body_rp_expr])
 ```
 
@@ -41,6 +46,8 @@ print([t.tolist() for t in expr.body_rp_expr])
 
 ```python
 def reachable_symbols(expr, root):
+    # expr: LetsListTokenRpExpr；root: int（root TokenId）
+    # 返回 set[int]，包含 root 及沿 symbol_token_tensors 可达的全部 TokenId
     symbol = dict(zip(expr.symbol_token_ids, expr.symbol_token_tensors))
     pending = [root]
     seen = set()
@@ -53,9 +60,12 @@ def reachable_symbols(expr, root):
             pending.extend(symbol[token].tolist())
     return seen
 
+# list[int]
 roots = [int(body[0]) for body in expr.body_rp_expr]
 root_set = set(roots)
+# list[set[int]]，每段序列去掉 root 后的可达 token 集合
 sets = [reachable_symbols(expr, root) - root_set for root in roots]
+# set[int]，两段序列的对称差
 diff = sets[0] ^ sets[1]
 ```
 
