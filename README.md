@@ -21,38 +21,51 @@ Repeat-pattern expression（重复模式表达式）解析与联合去重库，�
 - `numpy`
 - `torch`
 
-## 用法
+## 用法：计算两段序列的对称差
+
+下面的例子演示如何联合解析两段序列并计算它们的 token 集合对称差。`parser` 同时接收两段序列，共享的有序 pattern 会折叠成同一个 symbol token id；`get_unique_symbols_in_lets` 返回每段序列 root 可达、去掉 root 自身的 token 集合；两个集合的对称差 `sets[0] ^ sets[1]` 就是只在其中一段序列中出现过的 TokenId 集合，可作为两段序列的粗粒度结构差异指标。
 
 ```python
 from rp_expr import RpExprParser, get_unique_symbols_in_lets
 
 parser = RpExprParser(window_size=8, fold_policy="default")
-# expr: LetsListTokenRpExpr
-# token_id2primitive_id: list[int]，下标是 TokenId，值是对应的 PrimitiveId
 expr, token_id2primitive_id = parser([
-    [0, 1] * 5,
-    [0, 1] * 4,
+    [0, 1] * 5,  # 第一段序列
+    [0, 1] * 4,  # 第二段序列
 ])
-
-# list[int]，每个元素是一个 symbol token id
-print(expr.symbol_token_ids)
-# list[numpy.ndarray]，每个数组是一维 int64 的有序 child TokenId 序列
-print([t.tolist() for t in expr.symbol_token_tensors])
-# list[numpy.ndarray]，每段输入序列对应一个 shape 为 (1,) 的 root TokenId 数组
-print([t.tolist() for t in expr.body_rp_expr])
 ```
 
-取每段序列 root 可达 token 集合：
+```python
+# expr: LetsListTokenRpExpr
+# token_id2primitive_id: list[int]，下标是 TokenId，值是对应的 PrimitiveId
+token_id2primitive_id
+# Out: [0, 1]
+
+# list[int]，每个元素是一个 symbol token id
+expr.symbol_token_ids
+# Out: [2, 3, 4, 5]
+
+# list[numpy.ndarray]，每个数组是一维 int64 的有序 child TokenId 序列
+[t.tolist() for t in expr.symbol_token_tensors]
+# Out: [[0, 1, 0, 1, 0, 1], [0, 1], [2, 3, 3], [2, 3]]
+
+# list[numpy.ndarray]，每段输入序列对应一个 shape 为 (1,) 的 root TokenId 数组
+[t.tolist() for t in expr.body_rp_expr]
+# Out: [[4], [5]]
+```
 
 ```python
-# get_unique_symbols_in_lets(expr) 返回 list[set[int]]，
-# 每段序列对应一个集合，包含该序列 root 可达的 TokenId 并去掉 root 自身
-# expr: LetsListTokenRpExpr；返回值长度等于 len(expr.body_rp_expr)
-
-# list[set[int]]
+# sets: list[set[int]]，每段序列对应一个集合，
+# 包含该序列 root 可达的 TokenId 并去掉 root 自身
 sets = get_unique_symbols_in_lets(expr)
-# set[int]，两段序列的对称差
+sets
+# Out: [{0, 1, 2, 3}, {0, 1, 2, 3}]
+
+# diff: set[int]，两段序列的对称差，即只在一侧出现过的 TokenId
+# 两段序列只是重复次数不同，共享同一组 motif token，因此对称差为空
 diff = sets[0] ^ sets[1]
+diff
+# Out: set()
 ```
 
 ## 测试
