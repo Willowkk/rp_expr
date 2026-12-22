@@ -4,7 +4,7 @@ from .nested_range import Range, Tree
 from .rp_expr_util import MakeNestedIndexRangeFromLetsListTokenRpExpr
 from .reachable_symbols import reachable_symbols
 from .get_unique_symbols_in_lets import get_unique_symbols_in_lets
-from .get_deduped_diff import get_deduped_diff
+from .get_deduped_structural_diff import get_deduped_structural_diff
 from .rp_expr_passes import (
     FlattenTokenListPass,
     FoldTokensPass,
@@ -17,7 +17,7 @@ __all__ = [
     "RpExprParser",
     "reachable_symbols",
     "get_unique_symbols_in_lets",
-    "get_deduped_diff",
+    "get_deduped_structural_diff",
     "Range",
     "Tree",
     "MakeNestedIndexRangeFromLetsListTokenRpExpr",

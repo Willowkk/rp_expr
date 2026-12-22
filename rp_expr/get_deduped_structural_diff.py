@@ -4,7 +4,7 @@ from .get_unique_symbols_in_lets import get_unique_symbols_in_lets
 from .rp_expr_parser import RpExprParser
 
 
-def get_deduped_diff(
+def get_deduped_structural_diff(
     a: list[int],
     b: list[int],
 ) -> t.Optional[float]:
